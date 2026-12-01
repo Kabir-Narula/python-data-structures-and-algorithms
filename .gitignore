@@ -1,4 +1,6 @@
 _scrape/html/
+_scrape/tmp_fg/
+_tmp_k/
 node_modules/
 site/build/
 site/.docusaurus/
