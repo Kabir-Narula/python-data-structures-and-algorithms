@@ -1,0 +1,5 @@
+_scrape/html/
+node_modules/
+site/build/
+site/.docusaurus/
+__pycache__/
