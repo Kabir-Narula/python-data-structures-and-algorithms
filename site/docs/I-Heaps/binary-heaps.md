@@ -111,7 +111,7 @@ The process of moving the empty spot down the heap is called ***percolate down**
 
 ## Implementation
 
-Clearly we want to implement the heap in as simple a manner as possible. Although we can use a link structure to represent each node and their children, this structure is actually not that good for a heap. One reason is that each node needs two extra pointers so for small data the memory needed for the pointers could easily exceed that of the data. Also, we really don't need the linking structure because our tree is a complete binary tree. This makes it very easy for us to use an array to represent our tree.
+Clearly we want to implement the heap in as simple a manner as possible. Although we can use a link structure to represent each node and their children, this structure is actually not that good for a heap. One reason is that each node needs two extra references (to its children) so for small data the memory needed for the references could easily exceed that of the data. In Python this is even more pronounced: every node is a separate object with its own bookkeeping overhead (typically several dozen bytes in CPython), while each slot of a Python list is a single reference (8 bytes on a 64-bit machine). Also, we really don't need the linking structure because our tree is a complete binary tree. This makes it very easy for us to use an array to represent our tree.
 
 Idea is this. Store the data in successive array elements. Use the index values to find the child and parent of any node.
 
@@ -123,4 +123,322 @@ This representation is very convenient because when we add values to the end of 
 
 We do not have empty elements in the array/list simply because of the definition of the heap (that it is a complete binary tree)
 
-We also eliminate any need for pointers or the overhead of allocating nodes as we go.
+We also eliminate any need for child/parent references or the overhead of creating node objects as we go.
+
+:::note
+These notes use **0-based** indexing: the root is at index 0. In Python, the parent formula must use integer (floor) division, `(i - 1) // 2`, because `(i - 1) / 2` produces a `float`, which cannot be used as a list index. Some other textbooks store the root at index 1 instead; then the formulas become $2i$, $2i+1$ and $\lfloor i/2 \rfloor$. Python's `heapq` module uses the same 0-based layout as these notes.
+:::
+
+## Python Implementation
+
+:::info Added for the Python edition
+This section gives a complete, tested array-based binary heap that follows the algorithms described above.
+:::
+
+The class below stores the heap in a Python list and uses exactly the index formulas from the notes. A single class handles both kinds of heap: it is given a function `higher_priority(a, b)` that returns `True` when `a` should be closer to the root than `b`. A `MinHeap` uses `<` (smaller value means higher priority) and a `MaxHeap` uses `>`.
+
+Insertion and removal are written exactly the way they are described above: an *empty spot* (`hole`) moves up or down the tree, values are pulled into it, and the value being placed is written only once, when its final position has been found. This does fewer assignments than swapping the value at every step.
+
+```python
+from __future__ import annotations
+
+import operator
+from typing import Any, Callable, Iterable
+
+
+class BinaryHeap:
+    """A binary heap whose ordering is given by ``higher_priority(a, b)``.
+
+    ``higher_priority(a, b)`` must return True when ``a`` should be closer to
+    the root than ``b``.
+    """
+
+    def __init__(self, higher_priority: Callable[[Any, Any], bool],
+                 items: Iterable[Any] = ()) -> None:
+        self._higher = higher_priority
+        self._data: list[Any] = list(items)
+        # turn an arbitrary list into a heap in O(n) (see the Heap Sort page)
+        for i in range((len(self._data) - 2) // 2, -1, -1):
+            self._percolate_down(i)
+
+    # ----- index formulas (0-based) -----
+    @staticmethod
+    def _left(i: int) -> int:
+        return 2 * i + 1
+
+    @staticmethod
+    def _right(i: int) -> int:
+        return 2 * i + 2
+
+    @staticmethod
+    def _parent(i: int) -> int:
+        return (i - 1) // 2
+
+    # ----- public interface -----
+    def insert(self, value: Any) -> None:
+        """Add ``value`` to the heap. O(log n)."""
+        # create a new empty node in the leftmost open spot of the bottom level
+        self._data.append(value)
+        hole = len(self._data) - 1
+        # percolate up: while value can't go into the hole, pull the parent down
+        while hole > 0:
+            parent = self._parent(hole)
+            if self._higher(value, self._data[parent]):
+                self._data[hole] = self._data[parent]
+                hole = parent
+            else:
+                break
+        self._data[hole] = value
+
+    def front(self) -> Any:
+        """Return (without removing) the highest priority value. O(1)."""
+        if not self._data:
+            raise IndexError("front() on an empty heap")
+        return self._data[0]
+
+    def delete(self) -> Any:
+        """Remove and return the highest priority value (the root). O(log n)."""
+        if not self._data:
+            raise IndexError("delete() on an empty heap")
+        top = self._data[0]
+        # remove the rightmost node of the bottom level, keep its value in a temp
+        last = self._data.pop()
+        if self._data:
+            # the root is now the empty spot; percolate it down and place `last`
+            self._data[0] = last
+            self._percolate_down(0)
+        return top
+
+    def _percolate_down(self, hole: int) -> None:
+        """Move the value at ``hole`` down until the heap order property holds."""
+        n = len(self._data)
+        value = self._data[hole]
+        while True:
+            child = self._left(hole)
+            if child >= n:                       # hole is a leaf
+                break
+            right = self._right(hole)
+            if right < n and self._higher(self._data[right], self._data[child]):
+                child = right                    # pick the higher priority child
+            if self._higher(self._data[child], value):
+                self._data[hole] = self._data[child]   # move child up, hole down
+                hole = child
+            else:
+                break
+        self._data[hole] = value
+
+    def __len__(self) -> int:
+        return len(self._data)
+
+    def is_empty(self) -> bool:
+        return not self._data
+
+    def to_list(self) -> list[Any]:
+        """A copy of the underlying array (useful for checking the layout)."""
+        return list(self._data)
+
+    def is_valid(self) -> bool:
+        """True if every parent has priority >= its children."""
+        return all(not self._higher(self._data[i], self._data[self._parent(i)])
+                   for i in range(1, len(self._data)))
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}({self._data})"
+
+
+class MinHeap(BinaryHeap):
+    """Smaller values have higher priority (the root holds the minimum)."""
+
+    def __init__(self, items: Iterable[Any] = ()) -> None:
+        super().__init__(operator.lt, items)
+
+
+class MaxHeap(BinaryHeap):
+    """Bigger values have higher priority (the root holds the maximum)."""
+
+    def __init__(self, items: Iterable[Any] = ()) -> None:
+        super().__init__(operator.gt, items)
+```
+
+Running the insertion example from the notes (10, 6, 20, 5, 16, 17, 13, 2) produces exactly the array shown in the last diagram, and repeatedly deleting returns the values in priority order:
+
+```python
+h = MinHeap()
+for v in [10, 6, 20, 5, 16, 17, 13, 2]:
+    h.insert(v)
+print(h.to_list())
+print([h.delete() for _ in range(len(h))])
+```
+
+Output:
+
+```text
+[2, 5, 13, 6, 16, 20, 17, 10]
+[2, 5, 6, 10, 13, 16, 17, 20]
+```
+
+Similarly, starting from the heap in the removal example, `[2, 5, 13, 8, 6, 20, 17, 10]`, one call to `delete()` returns `2` and leaves `[5, 6, 13, 8, 10, 20, 17]`, matching the final diagram.
+
+### Complexity summary
+
+| Operation | Worst case | Why |
+| --- | --- | --- |
+| `insert` | $O(\log n)$ | the empty spot moves up at most one level per step, and a complete tree has about $\log_2 n$ levels |
+| `front` | $O(1)$ | the highest priority value is always at index 0 |
+| `delete` | $O(\log n)$ | the empty spot moves down at most one level per step |
+| build from a list of $n$ values | $O(n)$ | bottom-up heapify, explained on the next page |
+
+Appending to a Python list is amortized $O(1)$ and `list.pop()` from the end is $O(1)$, which is why adding/removing the bottom-right node is cheap.
+
+## A Priority Queue Example
+
+:::info Added for the Python edition
+This section shows the heap being used as the hospital emergency room priority queue described at the top of the page.
+:::
+
+Each patient gets a priority number where a *lower* number is *more* urgent, so a `MinHeap` is the right choice. The heap stores tuples. Python compares tuples element by element, so the priority is compared first. The second element is an arrival counter: it breaks ties so that patients with the same priority are seen in the order they arrived, and it guarantees that the third element (the patient) never has to be compared.
+
+```python
+class PriorityQueue:
+    """Emergency-room style priority queue built on MinHeap.
+
+    A *lower* priority number means *more* urgent. Items with equal priority
+    come out in arrival order (first come, first served), because each entry
+    stores an increasing arrival counter as a tie breaker.
+    """
+
+    def __init__(self) -> None:
+        self._heap: MinHeap = MinHeap()
+        self._arrivals = 0
+
+    def enqueue(self, item: Any, priority: int) -> None:
+        self._heap.insert((priority, self._arrivals, item))
+        self._arrivals += 1
+
+    def dequeue(self) -> Any:
+        priority, arrival, item = self._heap.delete()
+        return item
+
+    def peek(self) -> Any:
+        return self._heap.front()[2]
+
+    def __len__(self) -> int:
+        return len(self._heap)
+```
+
+```python
+er = PriorityQueue()
+er.enqueue("sprained ankle", 4)
+er.enqueue("heart attack", 1)
+er.enqueue("broken arm", 3)
+er.enqueue("stroke", 1)
+er.enqueue("flu", 5)
+print([er.dequeue() for _ in range(len(er))])
+```
+
+Output:
+
+```text
+['heart attack', 'stroke', 'broken arm', 'sprained ankle', 'flu']
+```
+
+## Python's `heapq` Module
+
+:::info Added for the Python edition
+This section shows the standard library's heap, which is what you would normally use in real Python programs.
+:::
+
+The `heapq` module does not define a class. Instead, its functions treat an ordinary Python `list` as a **min heap** stored with the same 0-based layout as these notes (`heap[0]` is the smallest item, the children of index `i` are at `2*i + 1` and `2*i + 2`).
+
+| Function | What it does | Cost |
+| --- | --- | --- |
+| `heapq.heappush(heap, item)` | insert (percolate up) | $O(\log n)$ |
+| `heapq.heappop(heap)` | remove and return the smallest item (percolate down) | $O(\log n)$ |
+| `heap[0]` | look at the smallest item | $O(1)$ |
+| `heapq.heapify(lst)` | turn a list into a heap in place | $O(n)$ |
+| `heapq.heappushpop(heap, item)` / `heapq.heapreplace(heap, item)` | push and pop in one, faster step | $O(\log n)$ |
+| `heapq.nsmallest(k, it)` / `heapq.nlargest(k, it)` | the $k$ smallest/largest items | about $O(n \log k)$ |
+
+```python
+import heapq
+
+heap = []
+for v in [10, 6, 20, 5, 16, 17, 13, 2]:
+    heapq.heappush(heap, v)
+print(heap)                      # [2, 5, 13, 6, 16, 20, 17, 10]  same as the notes
+print(heapq.heappop(heap))       # 2
+```
+
+**Max heaps with `heapq`.** Because `heapq` is a min heap, the classic trick for a max heap is to store the *negated* values and negate them again when they come out:
+
+```python
+def max_heap_by_negation(values: list[int]) -> list[int]:
+    """heapq is a min heap; store -value to make the biggest value come out first."""
+    heap = [-v for v in values]
+    heapq.heapify(heap)                  # O(n) bottom-up heapify
+    return [-heapq.heappop(heap) for _ in range(len(heap))]
+```
+
+```python
+print(max_heap_by_negation([10, 6, 20, 5, 16, 17, 13, 2]))
+# [20, 17, 16, 13, 10, 6, 5, 2]
+```
+
+Negation only works for numbers. Starting with Python 3.14, `heapq` also has public max-heap functions (`heapify_max`, `heappush_max`, `heappop_max`, `heapreplace_max`, `heappushpop_max`) that work for any comparable values.
+
+**Priority queues with `heapq`.** Store `(priority, count, task)` tuples. The unique, increasing `count` (from `itertools.count()`) breaks ties so that equal-priority tasks come out first-in first-out and the tasks themselves are never compared:
+
+```python
+import heapq
+import itertools
+
+
+class TaskQueue:
+    """Priority queue of tasks; lower number = higher priority, ties are FIFO.
+
+    Entries are ``(priority, count, task)`` tuples. The unique, increasing
+    ``count`` breaks ties so the tasks themselves are never compared (they
+    might not even be comparable).
+    """
+
+    def __init__(self) -> None:
+        self._heap: list[tuple[int, int, str]] = []
+        self._counter = itertools.count()
+
+    def push(self, task: str, priority: int) -> None:
+        heapq.heappush(self._heap, (priority, next(self._counter), task))
+
+    def pop(self) -> str:
+        if not self._heap:
+            raise IndexError("pop from an empty TaskQueue")
+        return heapq.heappop(self._heap)[2]
+
+    def __len__(self) -> int:
+        return len(self._heap)
+```
+
+:::tip
+The standard library also has `queue.PriorityQueue`. It is built on `heapq` but adds locking so that several threads can share it safely, which makes it slower. For single-threaded code, use `heapq` directly.
+:::
+
+The complete, tested code for this page is in `code/I-Heaps/binary_heap.py` and `code/I-Heaps/heapq_examples.py`.
+
+## Practice Questions
+
+:::info Added for the Python edition
+These questions let you check your understanding of binary heaps.
+:::
+
+1. Insert 15, 3, 9, 1, 12, 7 (in that order) into an empty min heap. Draw the tree and write the array after each insertion.
+2. Starting from the min heap `[2, 5, 13, 6, 16, 20, 17, 10]`, call `delete()` twice. What does the array look like afterwards?
+3. In a heap stored in a list of length $n$, which indexes hold leaf nodes?
+4. Why does a binary heap never have "holes" (unused elements) in its list, while storing an arbitrary binary tree in a list in the same way can?
+5. Add a method `change_priority(index, new_value)` to `BinaryHeap`. When does it need to percolate up, and when down?
+6. Use `heapq.heappushpop` to keep track of the 3 largest values seen in a stream of numbers using a heap of size 3.
+
+:::tip Answers to questions 2 and 3
+
+2. After the first delete: `[5, 6, 13, 10, 16, 20, 17]`. After the second delete: `[6, 10, 13, 17, 16, 20]`.
+3. The leaves are at indexes $\lfloor n/2 \rfloor$ through $n - 1$. Every index from 0 to $\lfloor (n-2)/2 \rfloor$ has at least one child.
+
+:::

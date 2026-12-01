@@ -18,15 +18,32 @@ In this section of the notes, we will be refering to the data structure we are s
 Types of lists that are "array based/like":
 
 - Python lists.
-- Vectors from the C++ standard library
-- C++ arrays
+- Python tuples, strings and `range` objects (for searching, since these cannot be changed)
+- arrays from Python's `array` module (`array.array`)
 
 List that are not "array based/like":
 
-- list from C++ standard library
+- linked lists (covered later in these notes)
+- `collections.deque` from the Python standard library. It is fast at both ends, but getting an element from the middle by index takes $O(n)$ time.
 
 :::
 
 Python provides a number of built-in functions to perform searching and sorting. However, a programmer should know how these functions work, not just be able to call them.
 
 This section of the notes will look at 2 different searching, and 5 different sorting algorithms. A 6th sorting algorithm will be presented later in the course.
+
+## Python's Built-in Tools at a Glance
+
+:::info Added for the Python edition
+This table shows which built-in Python features correspond to the algorithms in this section.
+:::
+
+| Task | Built-in Python tool | Algorithm used | Covered in these notes |
+| --- | --- | --- | --- |
+| Is a value in a list? | `key in my_list` | linear search, $O(n)$ | [Searching](./searching.md) |
+| Where is a value in a list? | `my_list.index(key)` (raises `ValueError` if missing) | linear search, $O(n)$ | [Searching](./searching.md) |
+| Find a value in a *sorted* list | `bisect.bisect_left(my_list, key)` | binary search, $O(\log n)$ | [Searching](./searching.md) |
+| Sort a list in place | `my_list.sort()` | Timsort, $O(n \log n)$ | [Sorting](./sorting.md) |
+| Get a sorted copy of any iterable | `sorted(iterable)` | Timsort, $O(n \log n)$ | [Sorting](./sorting.md) |
+
+It is tempting to always reach for these, and in real programs you usually should. But knowing how the underlying algorithms work tells you *why* `in` is slow on a big list, why binary search only works on sorted data, and what "stable" means when you sort records.

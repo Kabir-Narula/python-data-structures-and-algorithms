@@ -63,7 +63,7 @@ The following are done for each iteration within the loop:
     mid = (low + high) // 2    # 3 ops per iteration of loop
 ```
 
-Within the loop there is also an if/else if/else statement. there are 3 paths through this statement. The path that would would lead the the highest operation count would be to follow the else-if. The reason is that we would end up doing both checks. and there are more operations in the else-if than the else statement. Thus, we should use that pathway
+Within the loop there is also an if/else if/else statement. there are 3 paths through this statement. The path that would lead to the highest operation count would be to follow the else-if. The reason is that we would end up doing both checks. and there are more operations in the else-if than the else statement. Thus, we should use that pathway
 
 ```python
 if key < my_list[mid]:          # <---check this (1 op)
@@ -100,11 +100,11 @@ Now look at the exponent 2 was raised to in the denominator and the relationship
 
 By definition:
 
-${b^x} = a$ iff $log_ba = x$
+${b^x} = a$ iff $\log_b a = x$
 
-In other words, $x$ is the exponent we need to raise $b$ to in order to get $a$ . That value is $log_ba$. Applied to our situation, the exponent we must raise $2$ to in order to get $n$ would be $log_2n$.
+In other words, $x$ is the exponent we need to raise $b$ to in order to get $a$ . That value is $\log_b a$. Applied to our situation, the exponent we must raise $2$ to in order to get $n$ would be $\log_2 n$.
 
-Our loop runs one time more than the exponent... thus our loop will run $1+logn$ time.
+Our loop runs one time more than the exponent... thus our loop will run $1+\log n$ time.
 
 Putting these ideas together, we can summarize the operation counts as follows:
 
@@ -114,12 +114,12 @@ def binary_search(my_list, key):
     low = 0                             # 1
     high = len(my_list) - 1             # 3
 
-    while rc == -1 and low <= high:     # 3 * (1 + log_n)
-        mid = (low + high) // 2         # 3 * (1 + log_n)
-        if key < my_list[mid]:          # (1 + log_n)
+    while rc == -1 and low <= high:     # 3 * (1 + log n)
+        mid = (low + high) // 2         # 3 * (1 + log n)
+        if key < my_list[mid]:          # (1 + log n)
             high = mid - 1
-        elif key > my_list[mid]:        # (1 + log_n)
-            low = mid + 1               # 2 * (1 + log_n)
+        elif key > my_list[mid]:        # (1 + log n)
+            low = mid + 1               # 2 * (1 + log n)
         else:
             rc = mid
 
@@ -128,10 +128,104 @@ def binary_search(my_list, key):
 
 Adding it all up we find the following expression for $T(n)$
 
-$\begin{aligned} 
-T(n) &= 10 ( 1 + logn) + 6 \\ 
-&= 10 + 10logn + 6 \\ 
-&= (10( log n)) + 16 
-\end{aligned}$
+$$
+\begin{aligned}
+T(n) &= 10 ( 1 + \log n) + 6 \\
+&= 10 + 10\log n + 6 \\
+&= (10( \log n)) + 16
+\end{aligned}
+$$
 
-The dominating term is $10(logn)$ . Thus, $T(n)$ is $O(logn)$
+The dominating term is $10(\log n)$ . Thus, $T(n)$ is $O(\log n)$
+
+## Calculating the middle: a C/C++ concern that Python doesn't have
+
+The C++ version of this function in the original notes calculates the middle as `low + (high - low) / 2` instead of `(low + high) / 2`. Both give the same answer, but in C/C++ an `int` has a fixed number of bits, so if `low` and `high` are both very large, `low + high` can be too big to store (an *integer overflow*) and the result becomes garbage. Python integers never overflow (they grow as needed), so `(low + high) // 2` is always safe in Python and is what the code above uses.
+
+The C++ version also declares `mid` on its own line before the loop. With those two differences its count was:
+
+$$
+\begin{aligned}
+T(n) &= 11 ( 1 + \log n) + 7 \\
+&= 11 + 11\log n + 7 \\
+&= (11( \log n)) + 17
+\end{aligned}
+$$
+
+because `low + (high - low) / 2` with its assignment is 4 operations instead of 3, and declaring `mid` adds 1 operation that is done once. The dominating term is $11(\log n)$, and so this version is also $O(\log n)$. As with linear search, different ways of writing the same algorithm change the constants, not the growth rate.
+
+## How many iterations exactly?
+
+:::info Added for the Python edition
+A more precise loop count, checked by running the code.
+:::
+
+Because each iteration leaves *about* half of the elements, $1 + \log n$ is an approximation. Halving with integer division, an unsuccessful search on $n$ elements runs the loop at most
+
+$$
+\lfloor \log_2 n \rfloor + 1
+$$
+
+times (for $n \geq 1$), and some keys do take exactly that many. In Python this number is `n.bit_length()`, the number of binary digits needed to write $n$. For example, a list of 1,000,000 items needs at most 20 iterations, and a list of 2,000,000 items needs at most 21: doubling the data adds just **one** iteration. That is the logarithmic growth rate from the growth rates section.
+
+`code/B-Algorithms-Analysis/binary_search.py` contains an instrumented copy of `binary_search` that returns the number of operations and iterations. Its tests search for every missing value in lists of every size from 1 to 599 and check that the loop never runs more than `n.bit_length()` times, that some search takes exactly that many, and that no search does more than $10$ operations per iteration plus $6$.
+
+## Binary search in Python's standard library
+
+:::info Added for the Python edition
+The `bisect` module provides binary search on sorted lists.
+:::
+
+The `bisect` module implements binary search. `bisect_left(a, x)` returns the leftmost position where `x` could be inserted into the sorted list `a` while keeping it sorted. If `x` is in the list, that position is the index of its first occurrence, so a search that returns -1 for a missing key looks like this:
+
+```python
+from bisect import bisect_left
+
+
+def binary_search_bisect(my_list: Sequence[Any], key: Any) -> int:
+    """Binary search using the standard library (leftmost match, or -1)."""
+    i = bisect_left(my_list, key)
+    if i < len(my_list) and my_list[i] == key:
+        return i
+    return -1
+
+
+data = [2, 3, 5, 7, 11, 13, 17, 19, 23]
+print(binary_search_bisect(data, 13))   # 5
+print(binary_search_bisect(data, 4))    # -1
+```
+
+Note the difference when the list contains duplicates: `binary_search` above returns the index of *a* matching element (whichever one it happens to land on), while `bisect_left` always finds the *first* one. `bisect.insort(a, x)` inserts `x` in sorted position. It finds the position in $O(\log n)$ comparisons, but the insertion itself still has to shift elements, so `insort` is $O(n)$ overall.
+
+:::caution
+
+Binary search only works if both criteria in the box at the top of this page hold. If the list is not sorted, `binary_search` and `bisect` don't raise an error; they just quietly give wrong answers. And the second criterion is why binary search is done on Python lists (constant-time indexing) but not on linked lists, where reaching the middle element takes $O(n)$ steps.
+
+:::
+
+## Comparing linear and binary search
+
+:::info Added for the Python edition
+A side-by-side summary of the two searches analysed in this chapter.
+:::
+
+| | Linear search | Binary search |
+|---|---|---|
+| Requires sorted data | No | Yes |
+| Requires constant-time access by index | No (works on linked lists too) | Yes |
+| Worst case | $O(n)$ | $O(\log n)$ |
+| Loop iterations for $n = 1{,}000{,}000$ (worst case) | 1,000,000 | 20 |
+| Python built-in | `in`, `list.index` | `bisect` module |
+
+If you only search once, sorting first ($O(n \log n)$) just to do one binary search is slower than a single linear search. Binary search pays off when you search the same sorted data many times.
+
+## Practice questions
+
+:::info Added for the Python edition
+Exercises on binary search and its analysis.
+:::
+
+1. Trace `binary_search([2, 3, 5, 7, 11, 13, 17, 19, 23], 4)` by hand: list the values of `low`, `high` and `mid` on each iteration. How many iterations were there? Compare with `n.bit_length()` for $n = 9$.
+2. Rewrite `binary_search` recursively, passing `low` and `high` as parameters. What is the maximum recursion depth for a list of 1,000,000 items? Is Python's default recursion limit a problem?
+3. Modify `binary_search` so that it returns the index of the **first** occurrence of key when there are duplicates, and check your answer against `bisect_left`.
+4. A sorted list has 1,000 items. Roughly how many items would it need for the worst-case number of binary search iterations to double?

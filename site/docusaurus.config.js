@@ -14,12 +14,20 @@ const config = {
     v4: true,
   },
 
-  url: 'http://localhost',
-  baseUrl: '/',
+  url: 'https://kabir-narula.github.io',
+  baseUrl: '/python-data-structures-and-algorithms/',
+  organizationName: 'Kabir-Narula',
+  projectName: 'python-data-structures-and-algorithms',
+  trailingSlash: true,
 
   onBrokenLinks: 'throw',
   markdown: {
     format: 'detect',
+    // The notes use the older ":::info Title" form. Docusaurus 3.10 only
+    // treats a title as a title when it is written ":::info[Title]".
+    mdx1Compat: {
+      admonitions: true,
+    },
     hooks: {
       onBrokenMarkdownLinks: 'warn',
       onBrokenMarkdownImages: 'warn',
@@ -66,6 +74,10 @@ const config = {
 
   stylesheets: [
     {
+      href: 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap',
+      type: 'text/css',
+    },
+    {
       href: 'https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css',
       type: 'text/css',
       crossorigin: 'anonymous',
@@ -84,26 +96,52 @@ const config = {
         },
       },
       navbar: {
-        title: 'Data Structures and Algorithms in Python',
+        title: 'DSA in Python',
+        logo: {
+          alt: 'Data Structures and Algorithms in Python',
+          src: 'img/logo.svg',
+        },
         items: [
           {
             href: 'https://seneca-ictoer.github.io/data-structures-and-algorithms/',
-            label: 'Original (Seneca)',
+            label: 'Original notes',
+            position: 'right',
+          },
+          {
+            href: 'https://github.com/Kabir-Narula/python-data-structures-and-algorithms',
+            label: 'Code',
             position: 'right',
           },
         ],
       },
       footer: {
         style: 'dark',
-        copyright: `Adapted for Python from <a href="https://seneca-ictoer.github.io/data-structures-and-algorithms/">Data Structures and Algorithms</a>, © Copyright 2022 Catherine Leung and Seneca College, licensed under <a href="https://creativecommons.org/licenses/by/2.5/ca/">CC BY 2.5 Canada</a>. Built with Docusaurus.`,
+        links: [
+          {
+            title: 'Notes',
+            items: [
+              {label: 'Start here', to: '/'},
+              {label: 'Python basics', to: '/A-Python/intro-to-python'},
+              {label: 'Runnable code', href: 'https://github.com/Kabir-Narula/python-data-structures-and-algorithms/tree/master/code'},
+            ],
+          },
+          {
+            title: 'Source',
+            items: [
+              {label: 'Original Seneca notes', href: 'https://seneca-ictoer.github.io/data-structures-and-algorithms/'},
+              {label: 'CC BY 2.5 Canada', href: 'https://creativecommons.org/licenses/by/2.5/ca/'},
+            ],
+          },
+        ],
+        copyright: `A Python edition of <a href="https://seneca-ictoer.github.io/data-structures-and-algorithms/">Data Structures and Algorithms</a> by Catherine Leung and Seneca College. © 2022 Catherine Leung and Seneca College, licensed under <a href="https://creativecommons.org/licenses/by/2.5/ca/">CC BY 2.5 Canada</a>.`,
       },
       tableOfContents: {
         minHeadingLevel: 2,
         maxHeadingLevel: 4,
       },
       prism: {
-        theme: prismThemes.github,
-        darkTheme: prismThemes.dracula,
+        theme: prismThemes.oneLight,
+        darkTheme: prismThemes.oneDark,
         additionalLanguages: ['python', 'bash'],
       },
     }),

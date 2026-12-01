@@ -1,0 +1,28 @@
+<h1> Chaining
+<p> At every location (hash index) in your hash table store a linked list of items. You only use as many nodes as necessary. Using Chaining the Table will not overflow as you can have as long a chain as you need. However, You will still need to conduct a short linear search of the linked list but if your hash function uniformly distributes the items, the list should not be very long.
+<p> For chaining, the runtimes depends on the load factor ( λ \lambda λ ) The average length of each chain is λ \lambda λ . λ \lambda λ is the number of expected probes needed for either an insertion or an unsuccessful search. For a successful search it is 1 + λ 2 1+ {\lambda \over 2} 1 + 2 λ ​ probes.
+<p> While it is possible for λ > 1 \lambda >1 λ > 1 , it is generally not a great idea to be too much over. Your goal isn't to search long chains as that is very slow. The ability to have long chains is more of a safety feature... you should try to still have as short a chain as possible.
+<p> Chaining is a simple way of handling collisions. Instead of storing the key-value pair ( k , v ) (k,v) ( k , v ) into the array (with capacity m m m ) directly, chaining creates an array of linked lists, initially all empty.For each operation involving key k k k
+<li> calculate i = h a s h I n d e x ( k , m ) i=hashIndex(k,m) i = ha s h I n d e x ( k , m )
+<li> perform operation (insert/delete/search) on the linked list at array[i]
+<h2> Example ​
+<p> Suppose we were to have 6 keys ( k 1 , k 2 , k 3 , k 4 , k 5 , k 6 ) (k1,k2,k3,k4,k5,k6) ( k 1 , k 2 , k 3 , k 4 , k 5 , k 6 ) . The hash function returns as follows for these keys:
+<li> h a s h I n d e x ( k 1 , m ) = = 0 hashIndex(k1, m)==0 ha s h I n d e x ( k 1 , m ) == 0
+<li> h a s h I n d e x ( k 2 , m ) = = m − 3 hashIndex(k2,m)==m−3 ha s h I n d e x ( k 2 , m ) == m − 3
+<li> h a s h I n d e x ( k 3 , m ) = = m − 1 hashIndex(k3,m)==m−1 ha s h I n d e x ( k 3 , m ) == m − 1
+<li> h a s h I n d e x ( k 4 , m ) = = m − 3 hashIndex(k4,m)==m−3 ha s h I n d e x ( k 4 , m ) == m − 3
+<li> h a s h I n d e x ( k 5 , m ) = = 0 hashIndex(k5,m)==0 ha s h I n d e x ( k 5 , m ) == 0
+<li> h a s h I n d e x ( k 6 , m ) = = m − 3 hashIndex(k6,m)==m−3 ha s h I n d e x ( k 6 , m ) == m − 3
+<p> A table created using chaining would store records as follows (note that only key's are shown in diagram for brevity)
+<p> 
+[IMG /data-structures-and-algorithms/assets/images/chaining1-a2c7a155a35ad74645e67834d4242755.png alt=None]
+<h3> Worst case run time ​
+<p> insert(k,v) - cost to find the correct linked list + cost to search for k within the linked list, + cost to add new node or modify existing if k is found
+<p> search(k) - cost to find the correct linked list + cost to search for k within the linked list
+<p> delete(k) - cost to find the correct linked list + cost to search for k within the linked list + cost to remove a node from list
+<p> In each of the above cases, cost of to find the correct linked list is θ ( 1 ) \theta(1) θ ( 1 ) assuming that the cost of calculating hash is constant relative to number keys. We simply need to calculate the hash index, then go to that location
+<p> The cost to add a node, modify a node or delete a node (once node has been found) is θ ( 1 ) \theta(1) θ ( 1 ) as that is the cost to remove/insert into linked list given pointers to appropriate nodes
+<p> The cost to search through linked list depends on number of nodes in the linked list. At worst, every single key hashes into exactly the same index. If that is the case, the run time would be θ ( n ) \theta(n) θ ( n )
+<p> Thus, the worst case run time is θ ( n ) \theta(n) θ ( n ) . In reality of course, the performance is signficantly better than this and you typically don't encounter this worst case behaviour. Notice that the part that is slow is the search along the linked list. If our linked list is relatively short then the cost to search it would also not take very long.
+<h3> Average case run time ​
+<p> We begin by making an assumption called Simple Uniform Hash Assumption (SUHA). This is the assumption that any key is equally likely to hash to any slot. The question then becomes how long are our linked lists? This largely depends on the load factor λ = n / m \lambda = n/m λ = n / m where n is the number of items stored in the linked list and m is the number of slots. The average run time is θ ( 1 + λ ) \theta( 1 + \lambda) θ ( 1 + λ )

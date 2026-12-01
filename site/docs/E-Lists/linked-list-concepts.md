@@ -34,6 +34,10 @@ Iterators should support the following functionalities at minimum. Note that the
 - ***isDone*** - returns true if iterator is not refering to anything
 - ***currentItem*** - returns the current piece of data
 
+:::info Added for the Python edition
+Python builds these four ideas into the language as the *iterator protocol*. `iter(container)` gives you an iterator positioned before the first item (**first**). Each call to `next(iterator)` moves to the next item and returns it, combining **next** and **currentItem**. When there is nothing left, `next` raises `StopIteration` (**isDone**). A `for` loop does all of this for you, which is why `for x in container:` works the same way for a `list`, a `dict`, a `deque` or our own linked list. The [Implementation - Iterators](./implementation-iterators.md) page shows how to add this to a linked list.
+:::
+
 When thinking about iterators, the important concept is that an iterator lets us go through a container one data item at a time. It provides a uniform method to go through the container and access the data. While you may view it as being similar to a node pointer, it is not the same. To the user of the list, there should be no such thing as a node. They only have iterators. This is really important to remember.
 
 :::caution
